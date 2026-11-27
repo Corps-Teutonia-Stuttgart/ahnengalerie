@@ -87,6 +87,10 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 .fuss{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px}
 .mono.bild{background-size:cover;background-position:center 25%;color:transparent;border-color:var(--gold)}
 .lebenslauf p{margin:10px 0;font-family:var(--serif);font-size:17.5px;line-height:1.55}
+.chronik blockquote{margin:12px 0 4px;padding:2px 0 2px 14px;border-left:3px solid var(--gold);font-family:var(--serif);font-size:16.5px;line-height:1.5}
+.chronik .q{color:var(--muted);font-size:12.5px;margin:0 0 14px 17px}
+.chronik .vermerk{color:var(--muted);font-size:13px;font-style:italic;margin:-4px 0 6px}
+.chronik summary{cursor:pointer;color:var(--accent);font-size:15px;padding:8px 0}
 .dok{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;cursor:pointer}
 .dok:first-of-type{border-top:0}
 .dok i{font-style:normal;font-size:20px}
@@ -201,12 +205,20 @@ function seite(id){
       (lb?personLink(lb,'Leibbursch'):'')+lf.map(f=>personLink(f,'Leibfuchs · rec. '+(f.reception||'?'))).join('')+'</div>':'')+
     (Object.keys(p.angaben||{}).filter(k=>k!=='Zustimmung').length?'<div class="block"><h3>Angaben</h3><dl style="margin:0">'+Object.keys(p.angaben).filter(k=>k!=='Zustimmung').map(k=>zeile(esc(k),esc(p.angaben[k]))).join('')+'</dl></div>':'')+
     (p.lebenslauf?'<div class="block lebenslauf"><h3>Lebenslauf</h3>'+p.lebenslauf.split(/\n\s*\n/).map(a=>'<p>'+esc(a).replace(/\n/g,'<br>')+'</p>').join('')+'</div>':'')+
+    chronikBlock(p)+
     ((p.dokumente||[]).length?'<div class="block"><h3>Dokumente</h3>'+p.dokumente.map((d,i)=>'<button class="dok" data-dok="'+i+'"><i>'+(/^(jpg|jpeg|png)$/.test(d.typ||'')||/^image/.test(d.mime||'')?'🖼':'📄')+'</i>'+esc(d.name)+'</button>').join('')+'</div>':'')+
     (p.zurueckgehalten?'<div class="platzhalter">Für diesen Corpsbruder ist Material vorhanden, das ohne seine Zustimmung nicht online gezeigt wird.</div>':'')+
-    (!p.foto&&!p.lebenslauf&&!(p.dokumente||[]).length&&!p.zurueckgehalten?'<div class="platzhalter">Noch kein Foto, Lebenslauf oder Dokument hinterlegt</div>':'')+
+    (!p.foto&&!p.lebenslauf&&!(p.dokumente||[]).length&&!(p.chronik||[]).length&&!p.zurueckgehalten?'<div class="platzhalter">Noch kein Foto, Lebenslauf oder Dokument hinterlegt</div>':'')+
     '<div class="nav">'+(vor?'<a href="'+href(vor)+'">‹ Nr. '+esc(vor.nr)+'</a>':'<span></span>')+(nach?'<a href="'+href(nach)+'">Nr. '+esc(nach.nr)+' ›</a>':'<span></span>')+'</div>'+
     '<div class="fuss">Ahnengalerie Corps Teutonia Stuttgart · Stand '+esc(D.stand||'')+'</div></div>';
   aktuell=p; ladeFotos(); window.scrollTo(0,0);
+}
+function chronikBlock(p){
+  const c=p.chronik||[]; if(!c.length) return '';
+  const stelle=x=>'<blockquote>'+esc(x.text).replace(/\n/g,'<br>')+'</blockquote><div class="q">'+esc(x.kapitel)+' · um '+esc(String(x.jahr))+'</div>';
+  return '<div class="block chronik"><h3>Aus der Chronik</h3><div class="vermerk">Aus der Chronik zitiert (Corps-Chronik Teutonia, 1852–1960)</div>'+
+    c.slice(0,3).map(stelle).join('')+
+    (c.length>3?'<details><summary>'+(c.length-3===1?'Eine weitere Stelle':'Weitere '+(c.length-3)+' Stellen')+' anzeigen</summary>'+c.slice(3).map(stelle).join('')+'</details>':'')+'</div>';
 }
 function wappen(){
   return '<svg class="wappen" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 12v18c0 15-10 25-24 30C18 55 8 45 8 30V12z" fill="none" stroke="var(--gold)" stroke-width="2.5"/>'+
@@ -245,13 +257,13 @@ async function dokOeffnen(i,knopf){
 }
 function material(){
   document.title='Material · Ahnengalerie';
-  const mit=P.filter(p=>p.foto||p.lebenslauf||(p.dokumente||[]).length||p.zurueckgehalten);
+  const mit=P.filter(p=>p.foto||p.lebenslauf||(p.dokumente||[]).length||(p.chronik||[]).length||p.zurueckgehalten);
   const rec=window.AHNEN_RECHERCHE||{};
   $('#app').innerHTML='<div class="seite" style="max-width:900px"><a class="zurueck" href="#/">‹ Ahnengalerie</a><h1 style="font-family:var(--serif)">Material-Übersicht</h1>'+
     '<p style="color:var(--muted)">'+mit.length+' von '+P.length+' Corpsbrüdern haben Material. '+(window.AHNEN_ENC?'':'Lokal sichtbar ist alles; online nur Verstorbene und Lebende mit „Zustimmung: ja“.')+'</p>'+
-    '<table class="mat"><tr><th>Nr.</th><th>Name</th><th>Foto</th><th>Lebenslauf</th><th>Dok.</th><th>Online</th></tr>'+
-    mit.map(p=>{const tot=p.gestorben||p.gefallen;const online=p.zurueckgehalten?'nein – Zustimmung fehlt':(tot||p.zustimmung?'ja':'nein – Zustimmung fehlt');
-      return '<tr><td>'+esc(p.nr)+'</td><td><a href="'+href(p)+'">'+esc(name(p,true))+'</a></td><td>'+(p.foto?'✓':'')+'</td><td>'+(p.lebenslauf?'✓':'')+'</td><td>'+((p.dokumente||[]).length||'')+'</td><td>'+esc(online)+'</td></tr>'}).join('')+
+    '<table class="mat"><tr><th>Nr.</th><th>Name</th><th>Foto</th><th>Lebenslauf</th><th>Dok.</th><th>Chronik</th><th>Online</th></tr>'+
+    mit.map(p=>{const tot=p.gestorben||p.gefallen;const eigenes=p.foto||p.lebenslauf||(p.dokumente||[]).length;const online=p.zurueckgehalten?'nein – Zustimmung fehlt':(!eigenes||tot||p.zustimmung?'ja':'nein – Zustimmung fehlt');
+      return '<tr><td>'+esc(p.nr)+'</td><td><a href="'+href(p)+'">'+esc(name(p,true))+'</a></td><td>'+(p.foto?'✓':'')+'</td><td>'+(p.lebenslauf?'✓':'')+'</td><td>'+((p.dokumente||[]).length||'')+'</td><td>'+((p.chronik||[]).length||'')+'</td><td>'+esc(online)+'</td></tr>'}).join('')+
     '</table>'+(mit.length?'':'<div class="leer">Noch kein Material eingepflegt.</div>')+'</div>';
 }
 function route(){
