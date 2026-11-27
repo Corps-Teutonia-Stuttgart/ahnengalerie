@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ahnengalerie">
 <title>Ahnengalerie · Corps Teutonia Stuttgart</title>
 <style>
+html.eingebettet body{display:none!important}
 :root{
   --paper:#F4EEE2; --card:#FFFDF8; --ink:#1E2629; --muted:#6B6458; --line:#DDD3C2;
   --accent:#7A1F2B; --accent-soft:#F1E1DF; --gold:#A8833F; --gold-soft:#F3EAD8;
@@ -90,6 +91,7 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 </style>
 </head>
 <body>
+<script>if(window.top!==window.self){document.documentElement.className='eingebettet';try{window.top.location=window.self.location.href}catch(e){}}</script>
 <div id="app" class="wrap"></div>
 <script src="daten.enc.js"></script>
 <script>
@@ -138,7 +140,7 @@ function uebersicht(){
     '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+tot+'</b>verstorben</div></div></header>'+
     '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
     '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="count" id="count"></div></div>'+
-    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+(window.AHNEN_ENC?' · <a href="javascript:ahnenAbmelden()">abmelden</a>':'')+'</div>';
+    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+'</div>';
   liste();
   $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
 }
@@ -200,7 +202,7 @@ function route(){
   const m=location.hash.match(/^#\/p\/(.+)$/);
   if(m) seite(decodeURIComponent(m[1])); else uebersicht();
 }
-document.addEventListener('click',e=>{const c=e.target.closest('[data-art]');if(c){filter.art=c.dataset.art;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));liste()}});
+document.addEventListener('click',e=>{if(e.target.id==='abmelden'){e.preventDefault();window.ahnenAbmelden();return}const c=e.target.closest('[data-art]');if(c){filter.art=c.dataset.art;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));liste()}});
 window.addEventListener('hashchange',route);
 route();
 }
