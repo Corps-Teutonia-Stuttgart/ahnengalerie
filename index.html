@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#F4EEE2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ahnengalerie">
+<title>Ahnengalerie · Corps Teutonia Stuttgart</title>
+<style>
+:root{
+  --paper:#F4EEE2; --card:#FFFDF8; --ink:#1E2629; --muted:#6B6458; --line:#DDD3C2;
+  --accent:#7A1F2B; --accent-soft:#F1E1DF; --gold:#A8833F; --gold-soft:#F3EAD8;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#15181A; --card:#1E2326; --ink:#ECE6DA; --muted:#A39B8D; --line:#343B3F;
+  --accent:#D9828C; --accent-soft:#3A2427; --gold:#D2B16E; --gold-soft:#2F2A20; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 60px max(16px,env(safe-area-inset-right))}
+header.top{padding:calc(22px + env(safe-area-inset-top)) 0 14px;text-align:center}
+.wappen{width:54px;height:54px;margin:0 auto 6px;display:block}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margin:0;letter-spacing:.01em}
+.sub{font-family:var(--serif);font-style:italic;color:var(--muted);margin-top:2px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:14px auto 0;max-width:420px}
+.stats{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin:14px 0 4px;color:var(--muted);font-size:14px}
+.stats b{display:block;font-family:var(--serif);font-size:24px;color:var(--ink);font-weight:600}
+.tools{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px 0;border-bottom:1px solid var(--line)}
+.search{width:100%;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.search:focus{outline:2px solid var(--gold);outline-offset:1px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.count{color:var(--muted);font-size:13px;margin-top:8px}
+.dek{display:flex;align-items:baseline;gap:12px;margin:26px 2px 10px}
+.dek h2{font-family:var(--serif);font-weight:600;font-size:22px;margin:0}
+.dek span{color:var(--muted);font-size:13px}
+.dek:after{content:"";flex:1;height:1px;background:var(--line);transform:translateY(-5px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.karte{display:flex;gap:12px;align-items:center;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:76px;transition:transform .12s,box-shadow .12s}
+.karte:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(60,40,20,.10)}
+.mono{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:18px;font-weight:600;background:var(--gold-soft);color:var(--gold);border:1.5px solid var(--gold)}
+.mono.tot{background:transparent;color:var(--muted);border-color:var(--muted)}
+.mono.aus{border-style:dashed;color:var(--muted);border-color:var(--muted);background:transparent}
+.karte .n{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.2}
+.karte .n small{font-weight:400;color:var(--muted);font-size:14px}
+.karte .m{color:var(--muted);font-size:13.5px;margin-top:2px}
+.leer{text-align:center;color:var(--muted);padding:40px 0}
+/* Personenseite */
+.seite{max-width:680px;margin:0 auto}
+.zurueck{display:inline-flex;gap:6px;align-items:center;margin:calc(14px + env(safe-area-inset-top)) 0 6px;text-decoration:none;color:var(--accent);font-weight:600;font-size:16px}
+.kopf{text-align:center;padding:14px 0 6px}
+.kopf .mono{width:96px;height:96px;font-size:36px;margin:0 auto 12px;border-width:2px}
+.kopf .nr{letter-spacing:.18em;text-transform:uppercase;font-size:12.5px;color:var(--gold);font-weight:700}
+.kopf h1{font-size:clamp(28px,7vw,38px);line-height:1.15;margin-top:4px}
+.kopf .adel{display:block;font-size:.55em;font-style:italic;font-weight:400;color:var(--muted)}
+.kopf .status{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
+.leben{font-family:var(--serif);font-size:19px;margin-top:10px}
+.block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px;margin:16px 0}
+.block h3{font-family:var(--serif);font-weight:600;font-size:18px;margin:12px 0 4px;color:var(--accent)}
+.zeile{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.zeile:first-of-type{border-top:0}
+.zeile dt{color:var(--muted);font-size:15px}
+.zeile dd{margin:0;font-size:17px;overflow-wrap:anywhere}
+.band{display:inline-flex;align-items:center;gap:8px;margin:3px 8px 3px 0;padding:5px 12px 5px 6px;border:1px solid var(--line);border-radius:999px;font-size:15px}
+.band i{display:inline-block;width:26px;height:12px;border-radius:3px;background:linear-gradient(180deg,var(--b1,#888) 0 33%,var(--b2,#bbb) 33% 66%,var(--b3,#888) 66%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.charge{display:inline-block;min-width:38px;text-align:center;margin:2px 6px 2px 0;padding:3px 9px;border-radius:8px;background:var(--gold-soft);color:var(--gold);font-weight:700;font-size:14px;border:1px solid var(--gold)}
+.person{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-decoration:none}
+.person:first-of-type{border-top:0}
+.person .mono{width:40px;height:40px;font-size:15px}
+.person b{font-family:var(--serif);font-size:17px;font-weight:600;display:block}
+.person span{color:var(--muted);font-size:14px}
+.kette{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted);padding:10px 0}
+.kette a{color:var(--accent);text-decoration:none;font-weight:600}
+.hinweis{color:var(--muted);font-size:14px;font-style:italic;padding:10px 0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin:18px 0}
+.nav a{flex:1;text-align:center;text-decoration:none;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:15px}
+.fuss{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px}
+.platzhalter{border:1.5px dashed var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--muted);font-size:14px;margin:10px 0}
+@media (max-width:480px){.zeile{grid-template-columns:1fr;gap:2px}.grid{grid-template-columns:1fr}}
+@media print{.tools,.zurueck,.nav{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<script src="daten.enc.js"></script>
+<script>
+function ahnenStart(D){
+'use strict';
+const P=D.personen, BY={};
+P.forEach(p=>BY[p.id]=p);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
+const jahr=s=>{const m=String(s||'').match(/(\d{4})/);return m?+m[1]:null};
+// Farben der Bänder (Platzhalter – vom Nutzer festzulegen)
+const FARBEN={}; // z. B. 'teutonia stuttgart':['#farbe1','#farbe2','#farbe3'] – Farben vom Nutzer erfragen
+const CHARGE={'x':'Senior','xx':'Consenior','xxx':'Subsenior','FM':'Fuchsmajor'};
+const AKTIV=['CB','iaCB'];
+
+function name(p,mitZahl){return [p.vorname,p.adel,p.nachname].filter(Boolean).join(' ')+(mitZahl&&p.zahl?' '+p.zahl:'')}
+function initialen(p){return ((p.vorname||'').charAt(0)+(p.nachname||'?').charAt(0)).toUpperCase()}
+function monoKlasse(p){return 'mono'+(p.status==='ausgetreten'?' aus':(p.gestorben||p.gefallen)?' tot':'')}
+function lebenKurz(p){
+  const g=jahr(p.geboren), t=jahr(p.gestorben);
+  if(g&&t) return '* '+g+' · † '+t; if(t) return '† '+t; if(g) return '* '+g; return '';
+}
+function href(p){return '#/p/'+encodeURIComponent(p.id)}
+
+/* ---------- Übersicht ---------- */
+const filter={q:'',art:'alle'};
+const ARTEN=[['alle','Alle'],['ah','Alte Herren'],['aktiv','Aktivitas'],['tot','Verstorben'],['lebend','Lebend'],['aus','Ausgetreten']];
+function passt(p){
+  if(filter.art==='ah'&&!/^AH/.test(p.status)) return false;
+  if(filter.art==='aktiv'&&AKTIV.indexOf(p.status)<0) return false;
+  if(filter.art==='tot'&&!(p.gestorben||p.gefallen)) return false;
+  if(filter.art==='lebend'&&(p.gestorben||p.gefallen||p.status==='ausgetreten')) return false;
+  if(filter.art==='aus'&&p.status!=='ausgetreten') return false;
+  if(filter.art!=='aus'&&filter.art!=='alle'&&p.status==='ausgetreten') return false;
+  if(!filter.q) return true;
+  const h=norm([name(p,true),p.nr,p.geburtsort,p.sterbeort,p.baender.join(' '),p.reception,p.geboren].join(' '));
+  return norm(filter.q).split(/\s+/).every(w=>h.indexOf(w)>=0);
+}
+function uebersicht(){
+  const tot=P.filter(p=>p.gestorben||p.gefallen).length;
+  const erst=Math.min(...P.map(p=>jahr(p.reception)).filter(Boolean));
+  document.title='Ahnengalerie · Corps Teutonia Stuttgart';
+  $('#app').innerHTML=
+    '<header class="top">'+wappen()+'<h1>Ahnengalerie</h1><div class="sub">Corps Teutonia Stuttgart · seit '+erst+'</div><div class="rule"></div>'+
+    '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+tot+'</b>verstorben</div></div></header>'+
+    '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
+    '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="count" id="count"></div></div>'+
+    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+(window.AHNEN_ENC?' · <a href="javascript:ahnenAbmelden()">abmelden</a>':'')+'</div>';
+  liste();
+  $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
+}
+function liste(){
+  const treffer=P.filter(passt).sort((a,b)=>(a.receptionSort||'9999').localeCompare(b.receptionSort||'9999')||(+a.nr||9999)-(+b.nr||9999));
+  $('#count').textContent=treffer.length+' von '+P.length+' Einträgen';
+  if(!treffer.length){$('#liste').innerHTML='<div class="leer">Keine Treffer.</div>';return}
+  const gruppen=[];let akt=null;
+  treffer.forEach(p=>{const j=jahr(p.reception);const g=j?Math.floor(j/10)*10+'er':'ohne Datum';if(!akt||akt.g!==g){akt={g,l:[]};gruppen.push(akt)}akt.l.push(p)});
+  $('#liste').innerHTML=gruppen.map(g=>'<section><div class="dek"><h2>'+esc(g.g)+'</h2><span>'+g.l.length+'</span></div><div class="grid">'+
+    g.l.map(p=>'<a class="karte" href="'+href(p)+'"><div class="'+monoKlasse(p)+'">'+esc(initialen(p))+'</div><div><div class="n">'+esc(name(p))+(p.zahl?' <small>'+esc(p.zahl)+'</small>':'')+'</div>'+
+      '<div class="m">'+(p.nr&&p.nr!=='1000'?'Nr. '+esc(p.nr)+' · ':'')+(p.reception?'rec. '+esc(p.reception):esc(p.statusText))+(lebenKurz(p)?' · '+esc(lebenKurz(p)):'')+'</div></div></a>').join('')+'</div></section>').join('');
+}
+
+/* ---------- Personenseite ---------- */
+function bandChip(b){
+  const f=FARBEN[norm(b).replace(/ idc$/,'')];
+  return '<span class="band"><i'+(f?' style="--b1:'+f[0]+';--b2:'+f[1]+';--b3:'+f[2]+'"':'')+'></i>'+esc(b)+'</span>';
+}
+function zeile(t,v){return v?'<div class="zeile"><dt>'+t+'</dt><dd>'+v+'</dd></div>':''}
+function personLink(q,zusatz){return '<a class="person" href="'+href(q)+'"><div class="'+monoKlasse(q)+'">'+esc(initialen(q))+'</div><div><b>'+esc(name(q,true))+'</b><span>'+esc(zusatz||[q.reception?'rec. '+q.reception:'',lebenKurz(q)].filter(Boolean).join(' · '))+'</span></div></a>'}
+function seite(id){
+  const p=BY[id];
+  if(!p){$('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a><div class="leer">Dieser Eintrag wurde nicht gefunden.</div></div>';return}
+  document.title=name(p,true)+' · Ahnengalerie Teutonia';
+  const geb=[p.geboren,p.geburtsort?'in '+p.geburtsort:''].filter(Boolean).join(' ');
+  const gest=p.gefallen?[p.gestorben,'gefallen'].filter(Boolean).join(', '):[p.gestorben,p.sterbeort?'in '+p.sterbeort:''].filter(Boolean).join(' ');
+  const chargen=p.chargen?p.chargen.split(',').map(c=>c.trim()).filter(Boolean).map(c=>'<span class="charge" title="'+esc(CHARGE[c]||c)+'">'+esc(c)+'</span>').join('')+'<div class="hinweis" style="padding:4px 0 0">'+[...new Set(p.chargen.split(',').map(c=>CHARGE[c.trim()]).filter(Boolean))].join(', ')+'</div>':'';
+  // Leibfamilie: Kette der Leibburschen nach oben
+  const kette=[];let q=p,schutz=0;while(q.leibburschId&&BY[q.leibburschId]&&schutz++<40){q=BY[q.leibburschId];kette.unshift(q)}
+  const lb=p.leibburschId?BY[p.leibburschId]:null;
+  const lf=(p.leibfuechse||[]).map(i=>BY[i]).filter(Boolean);
+  const sortiert=P.filter(x=>x.nr&&x.nr!=='1000'&&+x.nr<1000).sort((a,b)=>+a.nr-+b.nr), i=sortiert.indexOf(p);
+  const vor=i>0?sortiert[i-1]:null, nach=i>=0&&i<sortiert.length-1?sortiert[i+1]:null;
+  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a>'+
+    '<div class="kopf"><div class="'+monoKlasse(p)+'">'+esc(initialen(p))+'</div>'+
+      '<div class="nr">'+(p.nr&&p.nr!=='1000'?'Receptions-Nr. '+esc(p.nr):'ohne Receptionsnummer')+'</div>'+
+      '<h1>'+esc([p.vorname,p.nachname].filter(Boolean).join(' '))+(p.zahl?' '+esc(p.zahl):'')+(p.adel?'<span class="adel">'+esc(p.adel)+'</span>':'')+'</h1>'+
+      '<span class="status">'+esc(p.statusText)+'</span>'+
+      (lebenKurz(p)?'<div class="leben">'+esc(lebenKurz(p))+(p.gefallen?' · gefallen':'')+'</div>':'')+'</div>'+
+    '<div class="block"><h3>Lebensdaten</h3><dl style="margin:0">'+
+      zeile('Recipiert',esc(p.reception))+zeile('Geboren',esc(geb))+zeile('Gestorben',esc(gest))+
+      zeile('Bänder',p.baender.map(bandChip).join(''))+zeile('Chargen',chargen)+'</dl>'+
+      (p.hinweis?'<div class="hinweis">'+esc(p.hinweis)+'</div>':'')+'</div>'+
+    ((lb||lf.length)?'<div class="block"><h3>Leibfamilie</h3>'+
+      (kette.length>1?'<div class="kette">'+kette.map(k=>'<a href="'+href(k)+'">'+esc(k.nachname+(k.zahl?' '+k.zahl:''))+'</a>').join(' › ')+' › <b>'+esc(p.nachname+(p.zahl?' '+p.zahl:''))+'</b></div>':'')+
+      (lb?personLink(lb,'Leibbursch'):'')+lf.map(f=>personLink(f,'Leibfuchs · rec. '+(f.reception||'?'))).join('')+'</div>':'')+
+    '<div class="platzhalter">Platz für Foto, Lebenslauf und Dokumente</div>'+
+    '<div class="nav">'+(vor?'<a href="'+href(vor)+'">‹ Nr. '+esc(vor.nr)+'</a>':'<span></span>')+(nach?'<a href="'+href(nach)+'">Nr. '+esc(nach.nr)+' ›</a>':'<span></span>')+'</div>'+
+    '<div class="fuss">Ahnengalerie Corps Teutonia Stuttgart · Stand '+esc(D.stand||'')+'</div></div>';
+  window.scrollTo(0,0);
+}
+function wappen(){
+  return '<svg class="wappen" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 12v18c0 15-10 25-24 30C18 55 8 45 8 30V12z" fill="none" stroke="var(--gold)" stroke-width="2.5"/>'+
+    '<path d="M14 22h36M14 30h36M14 38h33" stroke="var(--accent)" stroke-width="4" opacity=".85"/><text x="32" y="56" text-anchor="middle" font-family="Georgia,serif" font-size="9" fill="var(--gold)">1852</text></svg>';
+}
+/* ---------- Routing (QR-Codes zeigen auf #/p/<ID>) ---------- */
+function route(){
+  const m=location.hash.match(/^#\/p\/(.+)$/);
+  if(m) seite(decodeURIComponent(m[1])); else uebersicht();
+}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-art]');if(c){filter.art=c.dataset.art;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));liste()}});
+window.addEventListener('hashchange',route);
+route();
+}
+
+/* ---------- Start: offen (daten.js) oder verschlüsselt (daten.enc.js) mit Passwort ---------- */
+(function(){
+'use strict';
+if(window.AHNEN){ahnenStart(window.AHNEN);return}
+const E=window.AHNEN_ENC, app=document.getElementById('app'), MERK='ahnengalerie.schluessel';
+if(!E){app.innerHTML='<p style="text-align:center;padding:40px">Daten fehlen.</p>';return}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const tob64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function entschluesseln(raw){
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},key,b64(E.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function ausPasswort(pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(E.salt),iterations:E.iter,hash:'SHA-256'},base,256);
+}
+async function versucheGemerkt(){
+  try{const m=JSON.parse(localStorage.getItem(MERK)||'null'); if(m&&m.salt===E.salt){const d=await entschluesseln(b64(m.key)); ahnenStart(d); return true}}catch(e){}
+  return false;
+}
+function anmelden(fehler){
+  app.innerHTML='<div class="seite" style="max-width:420px;text-align:center;padding-top:calc(60px + env(safe-area-inset-top))">'+
+    '<svg class="wappen" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 12v18c0 15-10 25-24 30C18 55 8 45 8 30V12z" fill="none" stroke="var(--gold)" stroke-width="2.5"/><path d="M14 22h36M14 30h36M14 38h33" stroke="var(--accent)" stroke-width="4" opacity=".85"/></svg>'+
+    '<h1>Ahnengalerie</h1><div class="sub">Corps Teutonia Stuttgart</div><div class="rule"></div>'+
+    '<form id="login" style="margin-top:26px;text-align:left"><label for="pw" style="font-size:15px;color:var(--muted)">Passwort für Corpsbrüder</label>'+
+    '<input class="search" id="pw" type="password" autocomplete="current-password" style="margin-top:6px" required>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin:14px 0;font-size:15px"><input type="checkbox" id="merk" checked style="width:20px;height:20px;accent-color:var(--accent)"> Auf diesem Gerät angemeldet bleiben</label>'+
+    '<button class="chip" id="los" type="submit" aria-pressed="true" style="width:100%;padding:13px;font-size:16px">Öffnen</button>'+
+    '<p id="meld" style="color:var(--accent);min-height:1.4em;font-size:15px">'+(fehler||'')+'</p></form>'+
+    '<p class="fuss">Nur für Corpsbrüder. Die Daten sind verschlüsselt und werden erst auf dem Gerät entschlüsselt.</p></div>';
+  document.getElementById('login').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const btn=document.getElementById('los'); btn.disabled=true; btn.textContent='Wird geöffnet …';
+    try{
+      const raw=await ausPasswort(document.getElementById('pw').value);
+      const d=await entschluesseln(raw);
+      if(document.getElementById('merk').checked){try{localStorage.setItem(MERK,JSON.stringify({salt:E.salt,key:tob64(raw)}))}catch(e){}}
+      ahnenStart(d);
+    }catch(e){anmelden('Passwort falsch.')}
+  });
+  document.getElementById('pw').focus();
+}
+window.ahnenAbmelden=function(){try{localStorage.removeItem(MERK)}catch(e){} location.hash='#/'; location.reload()};
+versucheGemerkt().then(ok=>{if(!ok) anmelden()});
+})();
+</script>
+</body>
+</html>
