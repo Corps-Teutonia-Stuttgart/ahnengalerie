@@ -120,11 +120,12 @@ const jahr=s=>{const m=String(s||'').match(/(\d{4})/);return m?+m[1]:null};
 // Farben der Bänder (Platzhalter – vom Nutzer festzulegen)
 const FARBEN={}; // z. B. 'teutonia stuttgart':['#farbe1','#farbe2','#farbe3'] – Farben vom Nutzer erfragen
 const CHARGE={'x':'Senior','xx':'Consenior','xxx':'Subsenior','FM':'Fuchsmajor'};
-const AKTIV=['CB','iaCB'];
+const AKTIV=['CB','iaCB','IaCBoB','F','FCK'];
 
 function name(p,mitZahl){return [p.vorname,p.adel,p.nachname].filter(Boolean).join(' ')+(mitZahl&&p.zahl?' '+p.zahl:'')}
 function initialen(p){return ((p.vorname||'').charAt(0)+(p.nachname||'?').charAt(0)).toUpperCase()}
-function monoKlasse(p){return 'mono'+(p.status==='ausgetreten'?' aus':(p.gestorben||p.gefallen)?' tot':'')}
+function tot(p){return !!(p.gestorben||p.gefallen||p.verstorben)}
+function monoKlasse(p){return 'mono'+(p.status==='ausgetreten'?' aus':tot(p)?' tot':'')}
 function lebenKurz(p){
   const g=jahr(p.geboren), t=jahr(p.gestorben);
   if(g&&t) return '* '+g+' · † '+t; if(t) return '† '+t; if(g) return '* '+g; return '';
@@ -137,21 +138,21 @@ const ARTEN=[['alle','Alle'],['ah','Alte Herren'],['aktiv','Aktivitas'],['tot','
 function passt(p){
   if(filter.art==='ah'&&!/^AH/.test(p.status)) return false;
   if(filter.art==='aktiv'&&AKTIV.indexOf(p.status)<0) return false;
-  if(filter.art==='tot'&&!(p.gestorben||p.gefallen)) return false;
-  if(filter.art==='lebend'&&(p.gestorben||p.gefallen||p.status==='ausgetreten')) return false;
+  if(filter.art==='tot'&&!tot(p)) return false;
+  if(filter.art==='lebend'&&(tot(p)||p.status==='ausgetreten')) return false;
   if(filter.art==='aus'&&p.status!=='ausgetreten') return false;
   if(filter.art!=='aus'&&filter.art!=='alle'&&p.status==='ausgetreten') return false;
   if(!filter.q) return true;
-  const h=norm([name(p,true),p.nr,p.geburtsort,p.sterbeort,p.baender.join(' '),p.reception,p.geboren].join(' '));
+  const h=norm([name(p,true),p.nr,p.geburtsort,p.sterbeort,p.baender.join(' '),p.reception,p.geboren,p.beruf,p.grad].join(' '));
   return norm(filter.q).split(/\s+/).every(w=>h.indexOf(w)>=0);
 }
 function uebersicht(){
-  const tot=P.filter(p=>p.gestorben||p.gefallen).length;
+  const anzTot=P.filter(tot).length;
   const erst=Math.min(...P.map(p=>jahr(p.reception)).filter(Boolean));
   document.title='Ahnengalerie · Corps Teutonia Stuttgart';
   $('#app').innerHTML=
     '<header class="top">'+wappen()+'<h1>Ahnengalerie</h1><div class="sub">Corps Teutonia Stuttgart · seit '+erst+'</div><div class="rule"></div>'+
-    '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+tot+'</b>verstorben</div></div></header>'+
+    '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+anzTot+'</b>verstorben</div></div></header>'+
     '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
     '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="count" id="count"></div></div>'+
     '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+'</div>';
@@ -182,7 +183,7 @@ function seite(id){
   if(!p){$('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a><div class="leer">Dieser Eintrag wurde nicht gefunden.</div></div>';return}
   document.title=name(p,true)+' · Ahnengalerie Teutonia';
   const geb=[p.geboren,p.geburtsort?'in '+p.geburtsort:''].filter(Boolean).join(' ');
-  const gest=p.gefallen?[p.gestorben,'gefallen'].filter(Boolean).join(', '):[p.gestorben,p.sterbeort?'in '+p.sterbeort:''].filter(Boolean).join(' ');
+  const gest=(!p.gestorben&&!p.gefallen&&p.verstorben)?'verstorben (Datum unbekannt)':p.gefallen?[p.gestorben,'gefallen'].filter(Boolean).join(', '):[p.gestorben,p.sterbeort?'in '+p.sterbeort:''].filter(Boolean).join(' ');
   const chargen=p.chargen?p.chargen.split(',').map(c=>c.trim()).filter(Boolean).map(c=>'<span class="charge" title="'+esc(CHARGE[c]||c)+'">'+esc(c)+'</span>').join('')+'<div class="hinweis" style="padding:4px 0 0">'+[...new Set(p.chargen.split(',').map(c=>CHARGE[c.trim()]).filter(Boolean))].join(', ')+'</div>':'';
   // Leibfamilie: Kette der Leibburschen nach oben
   const kette=[];let q=p,schutz=0;while(q.leibburschId&&BY[q.leibburschId]&&schutz++<40){q=BY[q.leibburschId];kette.unshift(q)}
@@ -197,9 +198,10 @@ function seite(id){
       '<span class="status">'+esc(p.statusText)+'</span>'+
       (lebenKurz(p)?'<div class="leben">'+esc(lebenKurz(p))+(p.gefallen?' · gefallen':'')+'</div>':'')+'</div>'+
     '<div class="block"><h3>Lebensdaten</h3><dl style="margin:0">'+
-      zeile('Recipiert',esc(p.reception))+zeile('Geboren',esc(geb))+zeile('Gestorben',esc(gest))+
+      zeile('Acceptiert',esc(p.acception))+zeile('Recipiert',esc(p.reception))+zeile('Philistriert',esc(p.philistrierung))+zeile('Ausgetreten',esc(p.ausgetreten))+zeile('Geboren',esc(geb))+zeile('Gestorben',esc(gest))+
       zeile('Bänder',p.baender.map(bandChip).join(''))+zeile('Chargen',chargen)+'</dl>'+
       (p.hinweis?'<div class="hinweis">'+esc(p.hinweis)+'</div>':'')+'</div>'+
+    ((p.beruf||p.grad||p.titel||p.studium)?'<div class="block"><h3>Beruf &amp; Studium</h3><dl style="margin:0">'+zeile('Titel',esc(p.titel))+zeile('Akad. Grad',esc(p.grad))+zeile('Beruf',esc(p.beruf))+zeile('Studium',esc(p.studium))+'</dl></div>':'')+
     ((lb||lf.length)?'<div class="block"><h3>Leibfamilie</h3>'+
       (kette.length>1?'<div class="kette">'+kette.map(k=>'<a href="'+href(k)+'">'+esc(k.nachname+(k.zahl?' '+k.zahl:''))+'</a>').join(' › ')+' › <b>'+esc(p.nachname+(p.zahl?' '+p.zahl:''))+'</b></div>':'')+
       (lb?personLink(lb,'Leibbursch'):'')+lf.map(f=>personLink(f,'Leibfuchs · rec. '+(f.reception||'?'))).join('')+'</div>':'')+
@@ -210,7 +212,7 @@ function seite(id){
     (p.zurueckgehalten?'<div class="platzhalter">Für diesen Corpsbruder ist Material vorhanden, das ohne seine Zustimmung nicht online gezeigt wird.</div>':'')+
     (!p.foto&&!p.lebenslauf&&!(p.dokumente||[]).length&&!(p.chronik||[]).length&&!p.zurueckgehalten?'<div class="platzhalter">Noch kein Foto, Lebenslauf oder Dokument hinterlegt</div>':'')+
     '<div class="nav">'+(vor?'<a href="'+href(vor)+'">‹ Nr. '+esc(vor.nr)+'</a>':'<span></span>')+(nach?'<a href="'+href(nach)+'">Nr. '+esc(nach.nr)+' ›</a>':'<span></span>')+'</div>'+
-    '<div class="fuss">Ahnengalerie Corps Teutonia Stuttgart · Stand '+esc(D.stand||'')+'</div></div>';
+    '<div class="fuss">Ahnengalerie Corps Teutonia Stuttgart · Stand '+esc(D.stand||'')+(p.corpshaus?' · Daten abgeglichen mit Corpshaus 2.0'+(typeof p.corpshaus==='string'?' (Stand '+esc(p.corpshaus)+')':''):'')+'</div></div>';
   aktuell=p; ladeFotos(); window.scrollTo(0,0);
 }
 function chronikBlock(p){
@@ -262,7 +264,7 @@ function material(){
   $('#app').innerHTML='<div class="seite" style="max-width:900px"><a class="zurueck" href="#/">‹ Ahnengalerie</a><h1 style="font-family:var(--serif)">Material-Übersicht</h1>'+
     '<p style="color:var(--muted)">'+mit.length+' von '+P.length+' Corpsbrüdern haben Material. '+(window.AHNEN_ENC?'':'Lokal sichtbar ist alles; online nur Verstorbene und Lebende mit „Zustimmung: ja“.')+'</p>'+
     '<table class="mat"><tr><th>Nr.</th><th>Name</th><th>Foto</th><th>Lebenslauf</th><th>Dok.</th><th>Chronik</th><th>Online</th></tr>'+
-    mit.map(p=>{const tot=p.gestorben||p.gefallen;const eigenes=p.foto||p.lebenslauf||(p.dokumente||[]).length;const online=p.zurueckgehalten?'nein – Zustimmung fehlt':(!eigenes||tot||p.zustimmung?'ja':'nein – Zustimmung fehlt');
+    mit.map(p=>{const tot=p.gestorben||p.gefallen||p.verstorben;const eigenes=p.foto||p.lebenslauf||(p.dokumente||[]).length;const online=p.zurueckgehalten?'nein – Zustimmung fehlt':(!eigenes||tot||p.zustimmung?'ja':'nein – Zustimmung fehlt');
       return '<tr><td>'+esc(p.nr)+'</td><td><a href="'+href(p)+'">'+esc(name(p,true))+'</a></td><td>'+(p.foto?'✓':'')+'</td><td>'+(p.lebenslauf?'✓':'')+'</td><td>'+((p.dokumente||[]).length||'')+'</td><td>'+((p.chronik||[]).length||'')+'</td><td>'+esc(online)+'</td></tr>'}).join('')+
     '</table>'+(mit.length?'':'<div class="leer">Noch kein Material eingepflegt.</div>')+'</div>';
 }
