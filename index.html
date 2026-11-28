@@ -198,10 +198,12 @@ function seite(id){
       '<span class="status">'+esc(p.statusText)+'</span>'+
       (lebenKurz(p)?'<div class="leben">'+esc(lebenKurz(p))+(p.gefallen?' · gefallen':'')+'</div>':'')+'</div>'+
     '<div class="block"><h3>Lebensdaten</h3><dl style="margin:0">'+
-      zeile('Acceptiert',esc(p.acception))+zeile('Recipiert',esc(p.reception))+zeile('Philistriert',esc(p.philistrierung))+zeile('Ausgetreten',esc(p.ausgetreten))+zeile('Geboren',esc(geb))+zeile('Gestorben',esc(gest))+
+      zeile('Acceptiert',esc(p.acception))+zeile('Recipiert',esc(p.reception))+zeile('Philistriert',esc(p.philistrierung))+zeile('Ausgetreten',esc(p.ausgetreten))+zeile('Austrittsgrund',esc(p.austrittsgrund))+zeile('Geboren',esc(geb))+zeile('Gestorben',esc(gest))+
       zeile('Bänder',p.baender.map(bandChip).join(''))+zeile('Chargen',chargen)+'</dl>'+
       (p.hinweis?'<div class="hinweis">'+esc(p.hinweis)+'</div>':'')+'</div>'+
-    ((p.beruf||p.grad||p.titel||p.studium)?'<div class="block"><h3>Beruf &amp; Studium</h3><dl style="margin:0">'+zeile('Titel',esc(p.titel))+zeile('Akad. Grad',esc(p.grad))+zeile('Beruf',esc(p.beruf))+zeile('Studium',esc(p.studium))+'</dl></div>':'')+
+    ((p.beruf||p.grad||p.titel||p.studium||p.unternehmen)?'<div class="block"><h3>Beruf &amp; Studium</h3><dl style="margin:0">'+zeile('Titel',esc(p.titel))+zeile('Akad. Grad',esc(p.grad))+zeile('Beruf',esc(p.beruf))+zeile('Unternehmen',esc(p.unternehmen))+zeile('Position',esc(p.position))+zeile('Branche',esc(p.firmenbranche))+zeile('Bereich',esc(p.firmenbereich))+zeile('Studium',esc(p.studium))+'</dl></div>':'')+
+    kontaktBlock(p)+
+    ((p.weitereAngaben||p.corpsAngaben)?'<div class="block lebenslauf"><h3>Weitere Angaben</h3>'+[p.weitereAngaben,p.corpsAngaben].filter(Boolean).map(t=>'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>').join('')+'<div class="vermerk" style="color:var(--muted);font-size:13px;font-style:italic">aus Corpshaus 2.0</div></div>':'')+
     ((lb||lf.length)?'<div class="block"><h3>Leibfamilie</h3>'+
       (kette.length>1?'<div class="kette">'+kette.map(k=>'<a href="'+href(k)+'">'+esc(k.nachname+(k.zahl?' '+k.zahl:''))+'</a>').join(' › ')+' › <b>'+esc(p.nachname+(p.zahl?' '+p.zahl:''))+'</b></div>':'')+
       (lb?personLink(lb,'Leibbursch'):'')+lf.map(f=>personLink(f,'Leibfuchs · rec. '+(f.reception||'?'))).join('')+'</div>':'')+
@@ -214,6 +216,13 @@ function seite(id){
     '<div class="nav">'+(vor?'<a href="'+href(vor)+'">‹ Nr. '+esc(vor.nr)+'</a>':'<span></span>')+(nach?'<a href="'+href(nach)+'">Nr. '+esc(nach.nr)+' ›</a>':'<span></span>')+'</div>'+
     '<div class="fuss">Ahnengalerie Corps Teutonia Stuttgart · Stand '+esc(D.stand||'')+(p.corpshaus?' · Daten abgeglichen mit Corpshaus 2.0'+(typeof p.corpshaus==='string'?' (Stand '+esc(p.corpshaus)+')':''):'')+'</div></div>';
   aktuell=p; ladeFotos(); window.scrollTo(0,0);
+}
+function kontaktBlock(p){
+  const ad=(p.adressen||[]).map(a=>zeile(esc(a.art||'Adresse'),[a.zusatz,a.strasse,[a.plz,a.ort].filter(Boolean).join(' '),a.land&&!/^(DE|Deutschland)$/i.test(a.land)?a.land:''].filter(Boolean).map(esc).join('<br>')+(a.telefon?'<br>Tel. <a href="tel:'+esc(a.telefon.replace(/[^+\d]/g,''))+'">'+esc(a.telefon)+'</a>':'')+(a.fax?'<br>Fax '+esc(a.fax):'')+(a.notiz?'<br><i>'+esc(a.notiz)+'</i>':''))).join('');
+  const sicher=u=>/^https?:\/\//i.test(u)?u:(/^[\w.-]+\.[a-z]{2,}/i.test(u)?'https://'+u:'');
+  const li=Object.keys(p.links||{}).map(k=>{const u=sicher(p.links[k]);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(k)+'</a>':esc(k+': '+p.links[k])}).join(' · ');
+  const inhalt=ad+(p.mobil?zeile('Mobil','<a href="tel:'+esc(p.mobil.replace(/[^+\d]/g,''))+'">'+esc(p.mobil)+'</a>'):'')+(p.email?zeile('E-Mail','<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>'):'')+(li?zeile('Links',li):'');
+  return inhalt?'<div class="block"><h3>Kontakt</h3><dl style="margin:0">'+inhalt+'</dl></div>':'';
 }
 function chronikBlock(p){
   const c=p.chronik||[]; if(!c.length) return '';
