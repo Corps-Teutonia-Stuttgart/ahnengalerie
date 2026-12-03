@@ -68,6 +68,9 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 .kopf .adel{display:block;font-size:.55em;font-style:italic;font-weight:400;color:var(--muted)}
 .pflegesel{font-size:16px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink)}
 .pflegeknopf:disabled{opacity:.5}
+.pflegeleiste{text-align:center;padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
+.pflegeleiste .pflegeknopf{margin-top:0}
+.pflegeleiste.offen .pflegeknopf{background:var(--accent);color:#fff;font-weight:600}
 .pflegeknopf{margin-top:12px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:9px 16px;font-size:15px;cursor:pointer}
 .kopf .status{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
 .leben{font-family:var(--serif);font-size:19px;margin-top:10px}
@@ -141,6 +144,10 @@ async function pflegeAktion(text,fn){
 function veroeffentlichKnopf(){
   return '<button type="button" class="pflegeknopf" data-veroeffentlichen>'+(OFFEN?'Änderungen veröffentlichen':'Erneut veröffentlichen')+'</button>'+
     '<div class="hinweis" style="padding:6px 0 0">'+(OFFEN?'Es gibt gespeicherte Änderungen, die noch nicht online sind.':'Online ist der aktuelle Stand.')+'</div>'}
+/* Steht ganz oben auf jeder Seite des Pflege-Servers */
+function pflegeLeiste(){
+  if(!SERVER)return '';
+  return '<div class="pflegeleiste'+(OFFEN?' offen':'')+'">'+veroeffentlichKnopf()+'<div id="pflegemeldung" class="hinweis" style="padding:0" role="status"></div></div>'}
 function pflegeKnoepfe(p){
   if(!SERVER)return '';
   let h='<div style="margin-top:12px"><label style="font-size:14px;color:var(--muted)">Einordnen als:&nbsp;<select class="pflegesel" data-vmsel="'+esc(p.id)+'">';
@@ -148,8 +155,7 @@ function pflegeKnoepfe(p){
   h+='<optgroup label="Zugehörigkeit">'+STATUSWAHL.map(k=>'<option value="'+k[0]+'"'+(p.status===k[0]?' selected':'')+'>'+esc(k[1])+'</option>').join('')+'</optgroup>';
   h+='<optgroup label="Lebenszustand"><option value="@lebend">Lebend'+(!tot(p)?' (aktuell)':'')+'</option><option value="@verstorben">Verstorben'+(tot(p)?' (aktuell)':'')+'</option></optgroup></select></label></div>';
   h+='<label class="pflegeknopf" style="display:inline-block">'+(p.foto?'Foto ersetzen':'Foto aufnehmen')+'<input id="fotodatei" type="file" accept="image/*" data-foto-id="'+esc(p.id)+'" style="position:absolute;opacity:0;width:1px;height:1px"></label>';
-  h+='<div id="pflegemeldung" class="hinweis" style="padding:6px 0 0" role="status"></div>';
-  return h+'<div>'+veroeffentlichKnopf()+'</div>'}
+  return h}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
@@ -188,12 +194,12 @@ function uebersicht(){
   const anzTot=P.filter(tot).length;
   const erst=Math.min(...P.map(p=>jahr(p.reception)).filter(Boolean));
   document.title='Ahnengalerie · Corps Teutonia Stuttgart';
-  $('#app').innerHTML=
+  $('#app').innerHTML=pflegeLeiste()+
     '<header class="top">'+wappen()+'<h1>Ahnengalerie</h1><div class="sub">Corps Teutonia Stuttgart · seit '+erst+'</div><div class="rule"></div>'+
     '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+anzTot+'</b>verstorben</div></div></header>'+
     '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
     '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="zeitraum"><select id="zart"><option value="reception"'+(filter.zart==='reception'?' selected':'')+'>Reception</option><option value="geboren"'+(filter.zart==='geboren'?' selected':'')+'>Geburtsjahr</option></select> von <input id="von" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2010" value="'+esc(filter.von)+'"> bis <input id="bis" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2015" value="'+esc(filter.bis)+'"> <button class="chip" id="zr-aus" type="button">zurücksetzen</button></div><div class="count" id="count"></div></div>'+
-    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+(vmIds().length?' · <a href="#/" id="kopieren">Alte Vormerkungen kopieren ('+vmIds().length+')</a>':'')+(SERVER?'<div style="margin-top:12px"><div id="pflegemeldung" role="status"></div>'+veroeffentlichKnopf()+'</div>':'')+'</div>';
+    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+(vmIds().length?' · <a href="#/" id="kopieren">Alte Vormerkungen kopieren ('+vmIds().length+')</a>':'')+'</div>';
   liste();
   $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
   $('#zart').addEventListener('change',e=>{filter.zart=e.target.value;liste()});
@@ -232,7 +238,7 @@ function seite(id){
   const lf=(p.leibfuechse||[]).map(i=>BY[i]).filter(Boolean);
   const sortiert=P.filter(x=>x.nr&&x.nr!=='1000'&&+x.nr<1000).sort((a,b)=>+a.nr-+b.nr), i=sortiert.indexOf(p);
   const vor=i>0?sortiert[i-1]:null, nach=i>=0&&i<sortiert.length-1?sortiert[i+1]:null;
-  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a>'+
+  $('#app').innerHTML='<div class="seite">'+pflegeLeiste()+'<a class="zurueck" href="#/">‹ Ahnengalerie</a>'+
     '<div class="kopf">'+mono(p,true)+
       '<div class="nr">'+(p.nr&&p.nr!=='1000'?'Receptions-Nr. '+esc(p.nr):'ohne Receptionsnummer')+'</div>'+
       '<h1>'+esc([p.vorname,p.nachname].filter(Boolean).join(' '))+(p.zahl?' '+esc(p.zahl):'')+(p.adel?'<span class="adel">'+esc(p.adel)+'</span>':'')+'</h1>'+
