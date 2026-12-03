@@ -160,7 +160,7 @@ function uebersicht(){
   $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
 }
 function liste(){
-  const treffer=P.filter(passt).sort((a,b)=>(a.receptionSort||'9999').localeCompare(b.receptionSort||'9999')||(+a.nr||9999)-(+b.nr||9999));
+  const treffer=P.filter(passt).sort((a,b)=>(!a.receptionSort-!b.receptionSort)||(b.receptionSort||'').localeCompare(a.receptionSort||'')||(+b.nr||0)-(+a.nr||0));
   $('#count').textContent=treffer.length+' von '+P.length+' Einträgen';
   if(!treffer.length){$('#liste').innerHTML='<div class="leer">Keine Treffer.</div>';return}
   const gruppen=[];let akt=null;
