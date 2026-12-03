@@ -66,6 +66,7 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 .kopf .nr{letter-spacing:.18em;text-transform:uppercase;font-size:12.5px;color:var(--gold);font-weight:700}
 .kopf h1{font-size:clamp(28px,7vw,38px);line-height:1.15;margin-top:4px}
 .kopf .adel{display:block;font-size:.55em;font-style:italic;font-weight:400;color:var(--muted)}
+.pflegesel{font-size:16px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink)}
 .pflegeknopf{margin-top:12px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:9px 16px;font-size:15px;cursor:pointer}
 .kopf .status{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
 .leben{font-family:var(--serif);font-size:19px;margin-top:10px}
@@ -120,29 +121,30 @@ P.forEach(p=>BY[p.id]=p);
 /* Pflege: Vormerken „ausgetreten“ (nur in diesem Browser; zum Übernehmen für alle: Liste kopieren und an Claude geben) */
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let VM={};try{VM=JSON.parse(LS.get('ahnen-vm')||'{}')}catch(e){}
-try{const alt=JSON.parse(LS.get('ahnen-aus')||'[]');if(alt.length){alt.forEach(i=>{VM[i]=Object.assign({},VM[i],{aus:true})});LS.set('ahnen-aus','[]');LS.set('ahnen-vm',JSON.stringify(VM))}}catch(e){}
-Object.keys(VM).forEach(i=>{if(!BY[i])delete VM[i]});
-const vmIds=()=>Object.keys(VM).filter(i=>VM[i]&&(VM[i].aus||VM[i].leben));
+try{const alt=JSON.parse(LS.get('ahnen-aus')||'[]');if(alt.length){alt.forEach(i=>{VM[i]=Object.assign({},VM[i],{status:'ausgetreten'})});LS.set('ahnen-aus','[]');LS.set('ahnen-vm',JSON.stringify(VM))}}catch(e){}
+Object.keys(VM).forEach(i=>{if(!BY[i])delete VM[i];else if(VM[i].aus){VM[i].status=VM[i].status||'ausgetreten';delete VM[i].aus}});
+const STATUSTEXT={AH:'Alter Herr',AHIdC:'Alter Herr im Dresdener Convent',AHoB:'Alter Herr ohne Band',iaCB:'inaktiver Corpsbursch',CB:'Corpsbursch',IaCBoB:'inaktiver Corpsbursch ohne Band',ausgetreten:'ausgetreten'};
+const vmIds=()=>Object.keys(VM).filter(i=>VM[i]&&(VM[i].status||VM[i].leben));
 function vormerkAnwenden(){P.forEach(p=>{
   if(p._orig===undefined)p._orig={status:p.status,statusText:p.statusText,gestorben:p.gestorben,gefallen:p.gefallen,verstorben:p.verstorben,sterbeort:p.sterbeort};
   const v=VM[p.id]||{},o=p._orig;
-  p.status=v.aus?'ausgetreten':o.status;p.statusText=v.aus?'ausgetreten':o.statusText;
+  p.status=v.status||o.status;p.statusText=v.status?(STATUSTEXT[v.status]||v.status):o.statusText;
   if(v.leben==='lebend'){p.gestorben='';p.gefallen=false;p.verstorben=false;p.sterbeort=''}
   else{p.gestorben=o.gestorben;p.gefallen=o.gefallen;p.verstorben=(v.leben==='verstorben')||o.verstorben;p.sterbeort=o.sterbeort}})}
 vormerkAnwenden();
 const pflegeAn=()=>LS.get('ahnen-pflege')==='1';
 const warTot=p=>!!(p._orig.gestorben||p._orig.gefallen||p._orig.verstorben);
-function vormerkUmschalten(id,art){const v=VM[id]=VM[id]||{};
-  if(art==='aus'){if(v.aus)delete v.aus;else v.aus=true}
-  else{if(v.leben)delete v.leben;else v.leben=warTot(BY[id])?'lebend':'verstorben'}
-  if(!v.aus&&!v.leben)delete VM[id];
-  LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route()}
+function vormerkLeben(id){const v=VM[id]=VM[id]||{};if(v.leben)delete v.leben;else v.leben=warTot(BY[id])?'lebend':'verstorben';
+  if(!v.status&&!v.leben)delete VM[id];LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route()}
+function vormerkStatus(id,code){const v=VM[id]=VM[id]||{};if(!code||code===BY[id]._orig.status)delete v.status;else v.status=code;
+  if(!v.status&&!v.leben)delete VM[id];LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route()}
 function pflegeKnoepfe(p){
-  if(!pflegeAn())return '';const v=VM[p.id]||{};let h='';
-  if(p._orig.status!=='ausgetreten')h+='<button class="pflegeknopf" data-vmid="'+esc(p.id)+'" data-vmart="aus">'+(v.aus?'↩ Wieder bei den Corpsbrüdern einordnen':'Zu den Ausgetretenen ordnen')+'</button> ';
+  if(!pflegeAn())return '';const v=VM[p.id]||{};let h='<div style="margin-top:12px"><label style="font-size:14px;color:var(--muted)">Status ändern:&nbsp;<select class="pflegesel" data-vmsel="'+esc(p.id)+'">';
+  Object.keys(STATUSTEXT).forEach(k=>{h+='<option value="'+k+'"'+(p.status===k?' selected':'')+'>'+esc(STATUSTEXT[k])+'</option>'});
+  h+='</select></label></div><div>';
   h+='<button class="pflegeknopf" data-vmid="'+esc(p.id)+'" data-vmart="leben">'+(v.leben?'↩ Vormerkung „'+(v.leben==='lebend'?'lebend':'verstorben')+'“ aufheben':(warTot(p)?'Als lebend markieren':'Als verstorben markieren'))+'</button>';
-  if(v.aus||v.leben)h+='<div class="hinweis" style="padding:4px 0 0">Nur auf diesem Gerät vorgemerkt – unten in der Übersicht „Vormerkungen kopieren“.</div>';
-  return '<div>'+h+'</div>'}
+  if(v.status||v.leben)h+='<div class="hinweis" style="padding:4px 0 0">Nur auf diesem Gerät vorgemerkt – unten in der Übersicht „Vormerkungen kopieren“.</div>';
+  return h+'</div>'}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
@@ -317,10 +319,11 @@ function route(){
   if(m) seite(decodeURIComponent(m[1])); else if(location.hash==='#/material') material(); else uebersicht();
 }
 document.addEventListener('click',e=>{const dk=e.target.closest('button[data-dok]');if(dk){dokOeffnen(+dk.dataset.dok,dk);return}if(e.target.id==='abmelden'){e.preventDefault();window.ahnenAbmelden();return}
-const au=e.target.closest('button[data-vmid]');if(au){vormerkUmschalten(au.dataset.vmid,au.dataset.vmart);return}
+const au=e.target.closest('button[data-vmid]');if(au){vormerkLeben(au.dataset.vmid);return}
 if(e.target.id==='pflege'){e.preventDefault();LS.set('ahnen-pflege',pflegeAn()?'0':'1');route();return}
-if(e.target.id==='kopieren'){e.preventDefault();const t='Statusänderungen:\n'+vmIds().map(i=>{const v=VM[i];return i+' – '+name(BY[i],true)+': '+[v.aus?'ausgetreten':'',v.leben?'als '+v.leben+' markieren':''].filter(Boolean).join('; ')}).join('\n');
+if(e.target.id==='kopieren'){e.preventDefault();const t='Statusänderungen:\n'+vmIds().map(i=>{const v=VM[i];return i+' – '+name(BY[i],true)+': '+[v.status?'Status → '+(STATUSTEXT[v.status]||v.status):'',v.leben?'als '+v.leben+' markieren':''].filter(Boolean).join('; ')}).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Kopiert: '+vmIds().length+' Vormerkung(en). Jetzt im Chat einfügen.'),()=>prompt('Bitte kopieren:',t));return}const c=e.target.closest('[data-art]');if(c){filter.art=c.dataset.art;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));liste()}});
+document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('select[data-vmsel]');if(sel)vormerkStatus(sel.dataset.vmsel,sel.value)});
 window.addEventListener('hashchange',route);
 route();
 }
