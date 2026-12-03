@@ -67,6 +67,7 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 .kopf h1{font-size:clamp(28px,7vw,38px);line-height:1.15;margin-top:4px}
 .kopf .adel{display:block;font-size:.55em;font-style:italic;font-weight:400;color:var(--muted)}
 .pflegesel{font-size:16px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink)}
+.pflegeknopf:disabled{opacity:.5}
 .pflegeknopf{margin-top:12px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:9px 16px;font-size:15px;cursor:pointer}
 .kopf .status{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
 .leben{font-family:var(--serif);font-size:19px;margin-top:10px}
@@ -118,35 +119,37 @@ function ahnenStart(D){
 'use strict';
 const P=D.personen, BY={};
 P.forEach(p=>BY[p.id]=p);
-/* Pflege: Vormerken „ausgetreten“ (nur in diesem Browser; zum Übernehmen für alle: Liste kopieren und an Claude geben) */
-const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* Pflege nur auf dem Pflege-Server (Mac Mini, Tailscale). Die öffentliche Galerie ist reine Leseseite. */
+const SERVER=!!window.AHNEN_SERVER;
+let OFFEN=!!window.AHNEN_OFFEN;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
+/* Frühere Vormerkungen aus dem Browser: nur noch zum Kopieren anzeigen */
 let VM={};try{VM=JSON.parse(LS.get('ahnen-vm')||'{}')}catch(e){}
-try{const alt=JSON.parse(LS.get('ahnen-aus')||'[]');if(alt.length){alt.forEach(i=>{VM[i]=Object.assign({},VM[i],{status:'ausgetreten'})});LS.set('ahnen-aus','[]');LS.set('ahnen-vm',JSON.stringify(VM))}}catch(e){}
-Object.keys(VM).forEach(i=>{if(!BY[i])delete VM[i];else if(VM[i].aus){VM[i].status=VM[i].status||'ausgetreten';delete VM[i].aus}});
+const vmIds=()=>SERVER?[]:Object.keys(VM).filter(i=>BY[i]&&VM[i]&&(VM[i].status||VM[i].leben));
 const STATUSTEXT={AH:'Alter Herr',AHIdC:'Alter Herr im Dresdener Convent',AHoB:'Alter Herr ohne Band',iaCB:'inaktiver Corpsbursch',CB:'Corpsbursch',IaCBoB:'inaktiver Corpsbursch ohne Band',ausgetreten:'ausgetreten'};
-const vmIds=()=>Object.keys(VM).filter(i=>VM[i]&&(VM[i].status||VM[i].leben));
-function vormerkAnwenden(){P.forEach(p=>{
-  if(p._orig===undefined)p._orig={status:p.status,statusText:p.statusText,gestorben:p.gestorben,gefallen:p.gefallen,verstorben:p.verstorben,sterbeort:p.sterbeort};
-  const v=VM[p.id]||{},o=p._orig;
-  p.status=v.status||o.status;p.statusText=v.status?(STATUSTEXT[v.status]||v.status):o.statusText;
-  if(v.leben==='lebend'){p.gestorben='';p.gefallen=false;p.verstorben=false;p.sterbeort=''}
-  else{p.gestorben=o.gestorben;p.gefallen=o.gefallen;p.verstorben=(v.leben==='verstorben')||o.verstorben;p.sterbeort=o.sterbeort}})}
-vormerkAnwenden();
-const pflegeAn=()=>LS.get('ahnen-pflege')==='1';
-const warTot=p=>!!(p._orig.gestorben||p._orig.gefallen||p._orig.verstorben);
-function vormerkLeben(id,ziel){const v=VM[id]=VM[id]||{};const warT=warTot(BY[id]);
-  if(!ziel||(ziel==='verstorben'&&warT)||(ziel==='lebend'&&!warT))delete v.leben;else v.leben=ziel;
-  if(!v.status&&!v.leben)delete VM[id];LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route()}
-function vormerkStatus(id,code){const v=VM[id]=VM[id]||{};if(!code||code===BY[id]._orig.status)delete v.status;else v.status=code;
-  if(!v.status&&!v.leben)delete VM[id];LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route()}
 const STATUSWAHL=[['AH','Alter Herr'],['AHIdC','Alter Herr im Dresdener Convent'],['AHoB','Alter Herr ohne Band'],['CB','Aktivitas – Corpsbursch'],['iaCB','Aktivitas – inaktiver Corpsbursch'],['IaCBoB','Aktivitas – inaktiver Corpsbursch ohne Band'],['ausgetreten','Ausgetretene']];
+async function sende(pfad,body,typ){
+  const r=await fetch(pfad,{method:'POST',headers:Object.assign({'X-Pflege':'1'},typ?{'Content-Type':typ}:{}),body:body});
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok) throw new Error(d.fehler||('Fehler '+r.status));
+  return d}
+function meldung(t){const m=document.getElementById('pflegemeldung');if(m)m.textContent=t}
+async function pflegeAktion(text,fn){
+  meldung(text);document.querySelectorAll('.pflegeknopf,.pflegesel,#fotodatei').forEach(x=>x.disabled=true);
+  try{const d=await fn();if(d&&d.hinweis)alert(d.hinweis);location.reload()}
+  catch(e){alert('Nicht gespeichert: '+e.message);location.reload()}}
+function veroeffentlichKnopf(){
+  return '<button type="button" class="pflegeknopf" data-veroeffentlichen>'+(OFFEN?'Änderungen veröffentlichen':'Erneut veröffentlichen')+'</button>'+
+    '<div class="hinweis" style="padding:6px 0 0">'+(OFFEN?'Es gibt gespeicherte Änderungen, die noch nicht online sind.':'Online ist der aktuelle Stand.')+'</div>'}
 function pflegeKnoepfe(p){
-  if(!pflegeAn())return '';const v=VM[p.id]||{};
+  if(!SERVER)return '';
   let h='<div style="margin-top:12px"><label style="font-size:14px;color:var(--muted)">Einordnen als:&nbsp;<select class="pflegesel" data-vmsel="'+esc(p.id)+'">';
+  if(!STATUSWAHL.some(k=>k[0]===p.status))h+='<option selected disabled>'+esc(p.statusText||p.status)+'</option>';
   h+='<optgroup label="Zugehörigkeit">'+STATUSWAHL.map(k=>'<option value="'+k[0]+'"'+(p.status===k[0]?' selected':'')+'>'+esc(k[1])+'</option>').join('')+'</optgroup>';
   h+='<optgroup label="Lebenszustand"><option value="@lebend">Lebend'+(!tot(p)?' (aktuell)':'')+'</option><option value="@verstorben">Verstorben'+(tot(p)?' (aktuell)':'')+'</option></optgroup></select></label></div>';
-  if(v.status||v.leben)h+='<div class="hinweis" style="padding:6px 0 0">Vorgemerkt (nur auf diesem Gerät): '+[v.status?STATUSTEXT[v.status]||v.status:'',v.leben?v.leben:''].filter(Boolean).join(', ')+' – <a href="#/" data-vmreset="'+esc(p.id)+'">Vormerkung aufheben</a><br>Übernehmen für alle: unten in der Übersicht „Vormerkungen kopieren“.</div>';
-  return h}
+  h+='<label class="pflegeknopf" style="display:inline-block">'+(p.foto?'Foto ersetzen':'Foto aufnehmen')+'<input id="fotodatei" type="file" accept="image/*" data-foto-id="'+esc(p.id)+'" style="position:absolute;opacity:0;width:1px;height:1px"></label>';
+  h+='<div id="pflegemeldung" class="hinweis" style="padding:6px 0 0" role="status"></div>';
+  return h+'<div>'+veroeffentlichKnopf()+'</div>'}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
@@ -190,7 +193,7 @@ function uebersicht(){
     '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+anzTot+'</b>verstorben</div></div></header>'+
     '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
     '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="zeitraum"><select id="zart"><option value="reception"'+(filter.zart==='reception'?' selected':'')+'>Reception</option><option value="geboren"'+(filter.zart==='geboren'?' selected':'')+'>Geburtsjahr</option></select> von <input id="von" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2010" value="'+esc(filter.von)+'"> bis <input id="bis" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2015" value="'+esc(filter.bis)+'"> <button class="chip" id="zr-aus" type="button">zurücksetzen</button></div><div class="count" id="count"></div></div>'+
-    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+' · <a href="#/" id="pflege">Pflege '+(pflegeAn()?'aus':'an')+'</a>'+(pflegeAn()&&vmIds().length?' · <a href="#/" id="kopieren">Vormerkungen kopieren ('+vmIds().length+')</a>':'')+'</div>';
+    '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+(vmIds().length?' · <a href="#/" id="kopieren">Alte Vormerkungen kopieren ('+vmIds().length+')</a>':'')+(SERVER?'<div style="margin-top:12px"><div id="pflegemeldung" role="status"></div>'+veroeffentlichKnopf()+'</div>':'')+'</div>';
   liste();
   $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
   $('#zart').addEventListener('change',e=>{filter.zart=e.target.value;liste()});
@@ -229,7 +232,7 @@ function seite(id){
   const lf=(p.leibfuechse||[]).map(i=>BY[i]).filter(Boolean);
   const sortiert=P.filter(x=>x.nr&&x.nr!=='1000'&&+x.nr<1000).sort((a,b)=>+a.nr-+b.nr), i=sortiert.indexOf(p);
   const vor=i>0?sortiert[i-1]:null, nach=i>=0&&i<sortiert.length-1?sortiert[i+1]:null;
-  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a><a href="#/" id="pflege" style="float:right;font-size:13px;color:var(--muted)">Pflege '+(pflegeAn()?'aus':'an')+'</a>'+
+  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a>'+
     '<div class="kopf">'+mono(p,true)+
       '<div class="nr">'+(p.nr&&p.nr!=='1000'?'Receptions-Nr. '+esc(p.nr):'ohne Receptionsnummer')+'</div>'+
       '<h1>'+esc([p.vorname,p.nachname].filter(Boolean).join(' '))+(p.zahl?' '+esc(p.zahl):'')+(p.adel?'<span class="adel">'+esc(p.adel)+'</span>':'')+'</h1>'+
@@ -321,11 +324,15 @@ function route(){
   if(m) seite(decodeURIComponent(m[1])); else if(location.hash==='#/material') material(); else uebersicht();
 }
 document.addEventListener('click',e=>{const dk=e.target.closest('button[data-dok]');if(dk){dokOeffnen(+dk.dataset.dok,dk);return}if(e.target.id==='abmelden'){e.preventDefault();window.ahnenAbmelden();return}
-const rs=e.target.closest('a[data-vmreset]');if(rs){e.preventDefault();delete VM[rs.dataset.vmreset];LS.set('ahnen-vm',JSON.stringify(VM));vormerkAnwenden();route();return}
-if(e.target.id==='pflege'){e.preventDefault();LS.set('ahnen-pflege',pflegeAn()?'0':'1');route();return}
+if(e.target.closest('[data-veroeffentlichen]')){e.preventDefault();pflegeAktion('Wird veröffentlicht … bitte warten (bis zu 1 Minute).',()=>sende('/api/veroeffentlichen'));return}
 if(e.target.id==='kopieren'){e.preventDefault();const t='Statusänderungen:\n'+vmIds().map(i=>{const v=VM[i];return i+' – '+name(BY[i],true)+': '+[v.status?'Status → '+(STATUSTEXT[v.status]||v.status):'',v.leben?'als '+v.leben+' markieren':''].filter(Boolean).join('; ')}).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Kopiert: '+vmIds().length+' Vormerkung(en). Jetzt im Chat einfügen.'),()=>prompt('Bitte kopieren:',t));return}const c=e.target.closest('[data-art]');if(c){filter.art=c.dataset.art;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));liste()}});
-document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('select[data-vmsel]');if(sel){if(sel.value.charAt(0)==='@')vormerkLeben(sel.dataset.vmsel,sel.value.slice(1));else vormerkStatus(sel.dataset.vmsel,sel.value)}});
+document.addEventListener('change',e=>{
+  const sel=e.target.closest&&e.target.closest('select[data-vmsel]');
+  if(sel){const w=sel.value,d={id:sel.dataset.vmsel};if(w.charAt(0)==='@')d.leben=w.slice(1);else d.status=w;
+    pflegeAktion('Wird gespeichert …',()=>sende('/api/status',JSON.stringify(d),'application/json'));return}
+  if(e.target.id==='fotodatei'&&e.target.files[0]){const f=e.target.files[0],id=e.target.dataset.fotoId;
+    pflegeAktion('Foto wird hochgeladen …',()=>sende('/api/foto?id='+encodeURIComponent(id),f,f.type||'application/octet-stream'))}});
 window.addEventListener('hashchange',route);
 route();
 }
