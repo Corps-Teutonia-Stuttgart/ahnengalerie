@@ -39,6 +39,7 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,40px);margi
 .search:focus{outline:2px solid var(--gold);outline-offset:1px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none}
 .zeitraum{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:15px;color:var(--muted);flex-wrap:wrap}
+.zeitraum select{font-size:16px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .zeitraum input{width:86px;font-size:16px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -144,7 +145,7 @@ function lebenKurz(p){
 function href(p){return '#/p/'+encodeURIComponent(p.id)}
 
 /* ---------- Übersicht ---------- */
-const filter={q:'',art:'alle',von:'',bis:''};
+const filter={q:'',art:'alle',von:'',bis:'',zart:'reception'};
 const ARTEN=[['alle','Alle'],['ah','Alte Herren'],['aktiv','Aktivitas'],['tot','Verstorben'],['lebend','Lebend'],['aus','Ausgetreten']];
 function passt(p){
   if(filter.art==='ah'&&!/^AH/.test(p.status)) return false;
@@ -153,7 +154,7 @@ function passt(p){
   if(filter.art==='lebend'&&(tot(p)||p.status==='ausgetreten')) return false;
   if(filter.art==='aus'&&p.status!=='ausgetreten') return false;
   if(filter.art!=='aus'&&filter.art!=='alle'&&p.status==='ausgetreten') return false;
-  if(filter.von||filter.bis){const j=jahr(p.reception);if(!j||(filter.von&&j<+filter.von)||(filter.bis&&j>+filter.bis)) return false}
+  if(filter.von||filter.bis){const j=jahr(filter.zart==='geboren'?p.geboren:p.reception);if(!j||(filter.von&&j<+filter.von)||(filter.bis&&j>+filter.bis)) return false}
   if(!filter.q) return true;
   const h=norm([name(p,true),p.nr,p.geburtsort,p.sterbeort,p.baender.join(' '),p.reception,p.geboren,p.beruf,p.grad].join(' '));
   return norm(filter.q).split(/\s+/).every(w=>h.indexOf(w)>=0);
@@ -166,10 +167,11 @@ function uebersicht(){
     '<header class="top">'+wappen()+'<h1>Ahnengalerie</h1><div class="sub">Corps Teutonia Stuttgart · seit '+erst+'</div><div class="rule"></div>'+
     '<div class="stats"><div><b>'+P.length+'</b>Einträge</div><div><b>'+P.filter(p=>/^AH/.test(p.status)).length+'</b>Alte Herren</div><div><b>'+anzTot+'</b>verstorben</div></div></header>'+
     '<div class="tools"><input class="search" id="q" type="search" placeholder="Name, Nummer, Ort oder Band suchen" value="'+esc(filter.q)+'" autocomplete="off">'+
-    '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="zeitraum">Reception von <input id="von" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2010" value="'+esc(filter.von)+'"> bis <input id="bis" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2015" value="'+esc(filter.bis)+'"> <button class="chip" id="zr-aus" type="button">zurücksetzen</button></div><div class="count" id="count"></div></div>'+
+    '<div class="chips">'+ARTEN.map(a=>'<button class="chip" data-art="'+a[0]+'" aria-pressed="'+(filter.art===a[0])+'">'+a[1]+'</button>').join('')+'</div><div class="zeitraum"><select id="zart"><option value="reception"'+(filter.zart==='reception'?' selected':'')+'>Reception</option><option value="geboren"'+(filter.zart==='geboren'?' selected':'')+'>Geburtsjahr</option></select> von <input id="von" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2010" value="'+esc(filter.von)+'"> bis <input id="bis" type="number" inputmode="numeric" min="1800" max="2100" placeholder="2015" value="'+esc(filter.bis)+'"> <button class="chip" id="zr-aus" type="button">zurücksetzen</button></div><div class="count" id="count"></div></div>'+
     '<main id="liste"></main><div class="fuss">Stand der Daten: '+esc(D.stand||'')+' · nur zur internen Verwendung'+' · <a href="#/material">Material-Übersicht</a>'+(window.AHNEN_ENC?' · <a href="#/" id="abmelden">abmelden</a>':'')+' · <a href="#/" id="pflege">Pflege '+(pflegeAn()?'aus':'an')+'</a>'+(pflegeAn()&&VORGEMERKT.length?' · <a href="#/" id="kopieren">Vormerkungen kopieren ('+VORGEMERKT.length+')</a>':'')+'</div>';
   liste();
   $('#q').addEventListener('input',e=>{filter.q=e.target.value;liste()});
+  $('#zart').addEventListener('change',e=>{filter.zart=e.target.value;liste()});
   ['von','bis'].forEach(k=>$('#'+k).addEventListener('input',e=>{filter[k]=e.target.value.replace(/\D/g,'').slice(0,4);liste()}));
   $('#zr-aus').addEventListener('click',()=>{filter.von=filter.bis='';$('#von').value='';$('#bis').value='';liste()});
 }
