@@ -200,7 +200,7 @@ function seite(id){
   const lf=(p.leibfuechse||[]).map(i=>BY[i]).filter(Boolean);
   const sortiert=P.filter(x=>x.nr&&x.nr!=='1000'&&+x.nr<1000).sort((a,b)=>+a.nr-+b.nr), i=sortiert.indexOf(p);
   const vor=i>0?sortiert[i-1]:null, nach=i>=0&&i<sortiert.length-1?sortiert[i+1]:null;
-  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a>'+
+  $('#app').innerHTML='<div class="seite"><a class="zurueck" href="#/">‹ Ahnengalerie</a><a href="#/" id="pflege" style="float:right;font-size:13px;color:var(--muted)">Pflege '+(pflegeAn()?'aus':'an')+'</a>'+
     '<div class="kopf">'+mono(p,true)+
       '<div class="nr">'+(p.nr&&p.nr!=='1000'?'Receptions-Nr. '+esc(p.nr):'ohne Receptionsnummer')+'</div>'+
       '<h1>'+esc([p.vorname,p.nachname].filter(Boolean).join(' '))+(p.zahl?' '+esc(p.zahl):'')+(p.adel?'<span class="adel">'+esc(p.adel)+'</span>':'')+'</h1>'+
